@@ -1,5 +1,5 @@
 /* فطار عزوز — offline shell only. The two buttons always open the live pages. */
-var CACHE = 'ezz-app-v1';
+var CACHE = 'ezz-app-v2';
 var OWN = 'ezz-app-';
 var SHELL = [
   './',
@@ -35,6 +35,18 @@ self.addEventListener('fetch', function (event) {
   var url = new URL(request.url);
   if (url.origin !== self.location.origin) {
     return; // the order and tally pages always go to the network
+  }
+  // The manifest must always be fresh: Chrome reads it when it checks whether
+  // the app can be installed, and a cached copy would keep the old icons.
+  if (url.pathname.endsWith('/manifest.webmanifest')) {
+    event.respondWith(
+      fetch(request, { cache: 'reload' }).then(function (response) {
+        var copy = response.clone();
+        caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
+        return response;
+      }).catch(function () { return caches.match(request); })
+    );
+    return;
   }
   event.respondWith(
     caches.match(request).then(function (cached) {
